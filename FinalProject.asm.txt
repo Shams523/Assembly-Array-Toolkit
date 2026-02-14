@@ -1,0 +1,505 @@
+.data
+array:               .space 400
+strCR:               .asciiz "\n"
+Length:              .asciiz "\nEnter the array length: "
+error:               .asciiz "\nError: Array must have at least 1 element!"
+Array_element:       .asciiz "Enter element "
+colon:               .asciiz ": "
+operations:          .asciiz "\nChoose operation:\n1 Print even numbers \n2 Print odd numbers \n3 multiplication \n4 average \n5 subtraction \n6 sum \n7 Max \n8 view array\n9 Min \n10 Get element by index"
+choice:              .asciiz "\nEnter your choice (1-10): "
+invalid_choise:      .asciiz "\nInvalid choise! Please enter (1-10)"
+numOfArray:          .asciiz "\nElement number "
+askForMore:          .asciiz "\nWanna do more operations(yes->1, no->0) "
+collection_even:     .asciiz "\nThe even numbers in array are: "
+collection_odd:      .asciiz "\nThe odd numbers in array are: "
+Average:             .asciiz "\nThe average of the array is: "
+Multiplication:      .asciiz "\nThe multiplication of all array elements are: " 
+sum_msg:             .asciiz "\nThe sum of array elements is: "
+sub_msg:             .asciiz "\nThe subtraction result is: "
+msg_max:             .asciiz "\nThe maximum element in the array is: "
+msg_min:             .asciiz "\nThe minimum element in the array is: "
+
+#---------------------------------------------------------------------------#
+
+.text
+main:
+
+#STEP1.............Get the length
+
+        #print String
+li $v0, 4
+la $a0, Length
+syscall
+
+        #read Length
+li $v0, 5
+syscall
+move $s0, $v0
+ 
+        #check length
+blt $s0, 1, error_size
+
+
+#---------------------------------------------------------------------------#
+
+
+#STEP2..............Get array elements
+
+li $t0, 0                      #loop counter (i)
+la $s1, array
+
+read_loop:
+beq $t0, $s0, operations_menu
+
+         #print "Enter element i"
+li $v0, 4
+la $a0, Array_element
+syscall
+
+li $v0, 1       #print the number of counter
+move $a0, $t0
+syscall
+
+li $v0, 4
+la $a0, colon
+syscall
+
+li $v0, 5
+syscall
+sw $v0, 0($s1)                #store element in array
+addi $s1, $s1, 4              #move to next element
+addi $t0, $t0, 1              #increment counter (i++)
+
+j read_loop
+
+#----------------------------------------------------------------------------#
+
+
+#STEP3................choose operation
+
+operations_menu:
+
+    #print operations menu
+li $v0, 4
+la $a0, operations
+syscall
+
+    #print \n
+li $v0, 4
+la $a0, strCR
+syscall
+
+        #enter choise
+choice_input:
+     
+li $v0, 4
+la $a0, choice
+syscall
+
+li $v0, 5
+syscall
+move $s2, $v0
+
+
+      #check the choice
+blt $s2, 1, wrong_choice            #if choice < 1 , invalid_choice
+bgt $s2, 10, wrong_choice           #if choice > 10 , invalid_choice
+
+beq $s2, 1, even
+beq $s2, 8, view_array
+beq $s2, 2, odd
+beq $s2, 3, multiplication
+beq $s2, 4, average
+beq $s2, 5, subtraction
+beq $s2, 6, sum
+beq $s2, 7, max
+beq $s2, 9, min
+beq $s2, 10, get_index
+
+j operations_menu
+#----------------------------------------------------------------------------#
+
+#view_array
+view_array:
+la $s1, array
+li $t0, 0	#loop Counter (i)
+
+print_loop:
+beq $t0, $s0, another_operation
+
+lw $s4, 0($s1)
+
+li $v0, 4
+la $a0, numOfArray
+syscall
+
+li $v0, 1
+move $a0, $t0
+syscall
+
+li $v0, 4
+la $a0, colon
+syscall
+
+li $v0, 1
+move $a0, $s4
+syscall
+
+addi $t0, $t0, 1
+addi $s1, $s1, 4
+
+j print_loop
+#----------------------------------------------------------------------------#
+#viwe even numbrs
+
+even:
+
+li $v0, 4
+la $a0, collection_even
+syscall
+
+li $v0, 4
+la $a0, strCR
+syscall   #newline بعد message
+
+la $s1, array
+li $t0, 0
+li $t2, 0
+
+even_loop:
+beq $t0, $s0, another_operation
+lw $s4, 0($s1)
+li $t3, 2
+div $s4, $t3
+mfhi $t9
+beq $t9, $t2, print_even
+j next_even
+
+print_even:
+li $v0, 1
+move $a0, $s4
+syscall
+
+# newline
+li $v0, 4
+la $a0, strCR
+syscall
+
+next_even:
+addi $s1, $s1, 4
+addi $t0, $t0, 1
+j even_loop 
+
+
+#-----------------------------------------------------------------------------------------#
+
+odd:
+
+li $v0, 4
+la $a0, collection_odd
+syscall
+
+li $v0, 4
+la $a0, strCR
+syscall   #newline بعد message
+
+la $s1, array
+li $t0, 0
+li $t2, 0
+
+odd_loop:
+beq $t0, $s0, another_operation
+lw $s4, 0($s1)
+li $t3, 2
+div $s4, $t3
+mfhi $t9
+bne $t9, $t2, print_odd
+j next_odd
+
+print_odd:
+li $v0, 1
+move $a0, $s4
+syscall
+
+# newline
+li $v0, 4
+la $a0, strCR
+syscall
+
+next_odd:
+addi $s1, $s1, 4
+addi $t0, $t0, 1
+j odd_loop
+
+#-----------------------------average---------------------------------#
+average:
+la $s1, array
+li $t0, 0      # i = 0
+li $t1, 0      # sum = 0
+
+avg_loop:
+beq $t0, $s0, calc_avg
+lw $s4, 0($s1)
+add $t1, $t1, $s4
+addi $s1, $s1, 4
+addi $t0, $t0, 1
+j avg_loop
+
+calc_avg:
+div $t1, $s0
+mflo $t2
+li $v0, 4
+la $a0, Average
+syscall
+
+li $v0, 1
+move $a0, $t2
+syscall
+
+li $v0, 4
+la $a0, strCR
+syscall
+j another_operation
+
+#---------------------------multiplication---------------------------#
+multiplication:
+la $s1, array
+li $t0, 0
+li $t1, 1      # initial multiplication value
+
+mult_loop:
+beq $t0, $s0, calc_mult
+lw $s4, 0($s1)
+mul $t1, $t1, $s4
+addi $s1, $s1, 4
+addi $t0, $t0, 1
+j mult_loop
+
+calc_mult:
+li $v0, 4
+la $a0, Multiplication
+syscall
+
+li $v0, 1
+move $a0, $t1
+syscall
+
+li $v0, 4
+la $a0, strCR
+syscall
+j another_operation
+
+
+#---------------------------subtraction-------------------------#
+subtraction:
+la $s1, array
+li $t0, 0
+lw $t1, 0($s1)   
+addi $s1, $s1, 4
+addi $t0, $t0, 1
+
+sub_loop:
+beq $t0, $s0, print_sub
+lw $s4, 0($s1)
+sub $t1, $t1, $s4
+addi $s1, $s1, 4
+addi $t0, $t0, 1
+j sub_loop
+
+print_sub:
+li $v0, 4
+la $a0, sub_msg
+syscall
+
+li $v0, 1
+move $a0, $t1
+syscall
+
+li $v0, 4
+la $a0, strCR
+syscall
+j another_operation
+
+#---------------------------sum---------------------------#
+sum:
+    la $s1, array
+    li $t0, 0      
+    li $t1, 0      
+    
+sum_loop:
+    beq $t0, $s0, print_sum
+    lw $s4, 0($s1)
+    add $t1, $t1, $s4
+    addi $s1, $s1, 4
+    addi $t0, $t0, 1
+    j sum_loop
+    
+print_sum:
+    li $v0, 4
+    la $a0, sum_msg
+    syscall
+    
+    li $v0, 1
+    move $a0, $t1
+    syscall
+    
+    li $v0, 4
+    la $a0, strCR
+    syscall
+    j another_operation
+
+#------------------------------ Max (choice 9) ------------------------------#
+max:
+    li $v0, 4
+    la $a0, msg_max
+    syscall
+
+    la $s1, array
+    li $t0, 0
+    lw $t1, 0($s1)          # max = array[0]
+    addi $s1, $s1, 4
+    addi $t0, $t0, 1
+
+max_loop:
+    beq $t0, $s0, print_max
+    lw $s4, 0($s1)
+    ble $s4, $t1, no_update_max
+     move $t1, $s4
+no_update_max:
+    addi $s1, $s1, 4
+    addi $t0, $t0, 1
+    j max_loop
+
+print_max:
+    li $v0, 1
+    move $a0, $t1
+    syscall
+
+    li $v0, 4
+    la $a0, strCR
+    syscall
+
+    j another_operation
+
+#------------------------------ Min (choice 7) ------------------------------#
+min:
+    li $v0, 4
+    la $a0, msg_min
+    syscall
+
+    la $s1, array
+    li $t0, 0
+    lw $t1, 0($s1)          # min = array[0]
+    addi $s1, $s1, 4
+    addi $t0, $t0, 1
+
+min_loop:
+    beq $t0, $s0, print_min
+    lw $s4, 0($s1)
+bge $s4, $t1, no_update_min
+move $t1, $s4
+
+    no_update_min:
+    addi $s1, $s1, 4
+    addi $t0, $t0, 1
+    j min_loop
+
+print_min:
+    li $v0, 1
+    move $a0, $t1
+    syscall
+
+    li $v0, 4
+    la $a0, strCR
+    syscall
+
+    j another_operation
+#-----------------------------------------------------------------------------------#
+
+# Get element by index 
+get_index:
+li $v0, 4
+la $a0, numOfArray
+syscall
+
+li $v0, 5
+syscall
+move $t5, $v0               
+
+la $s1, array
+sll $t6, $t5, 2              
+add $s1, $s1, $t6
+
+lw $t7, 0($s1)
+
+li $v0, 4
+la $a0, numOfArray
+syscall
+
+li $v0, 1
+move $a0, $t5
+syscall
+
+li $v0, 4
+la $a0, colon
+syscall
+
+li $v0, 1
+move $a0, $t7
+syscall
+
+li $v0, 4
+la $a0, strCR
+syscall
+
+j another_operation
+
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------#
+           #............ERRORS.............#
+error_size:
+li $v0, 4
+la $a0, error
+syscall
+
+       #print \n
+li $v0, 4
+la $a0, strCR
+syscall
+
+j main
+
+#......................................#
+
+wrong_choice:
+li $v0, 4
+la $a0, invalid_choise
+syscall
+
+j choice_input
+
+#........................Another Operation.................................#
+another_operation:
+
+li $v0, 4
+la $a0, askForMore
+syscall
+
+li $v0, 4
+la $a0, colon
+syscall
+
+li $v0, 5
+syscall
+move $s5, $v0
+
+beq $s5, 1, choice_input
+beq $s5, 0, end
+
+j another_operation
+
+#------------------------------END------------------------------------#
+
+end:
+li $v0, 10
+syscall
